@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<title>مساري الصحي — V1.4</title>
+<title>مساري الصحي — v1.5</title>
 <meta name="theme-color" content="#0f172a" />
 <link rel="manifest" href="manifest.json" />
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -797,7 +797,7 @@ body {
     <button class="date-pill" id="datePillBtn">
       <span>📅</span>
       <span id="currentDateLabel">اليوم</span>
-      <span class="version-tag">v1.4</span>
+      <span class="version-tag">v1.5</span>
     </button>
     <div style="display:flex;align-items:center;gap:6px;">
       <div class="icon-pill" id="streakPill">🔥 <span id="streakCount">0</span></div>
@@ -1096,7 +1096,7 @@ body {
         <span id="apiKeyStatusPill" class="version-tag">غير مضاف</span>
       </div>
       <div style="display:flex;gap:6px;align-items:center;">
-        <input type="password" id="geminiApiKeyInput" class="input" dir="ltr" placeholder="AIzaSy..." style="font-size:13px;" />
+        <input type="password" id="geminiApiKeyInput" class="input" dir="ltr" placeholder="AQ... أو AIzaSy..." style="font-size:13px;" />
         <button type="button" class="mini-btn" id="toggleApiKeyVisBtn" title="إظهار/إخفاء">👁️</button>
       </div>
       <div style="display:flex;align-items:center;justify-content:space-between;margin-top:8px;gap:8px;">
@@ -1124,7 +1124,7 @@ body {
 
     <button class="primary-btn" style="margin-top:14px;" id="saveSettingsBtn">حفظ الإعدادات</button>
     <div style="text-align:center;margin-top:14px;padding-top:10px;border-top:1px solid var(--border);font-size:12px;font-weight:700;color:var(--muted);">
-      مساري الصحي • الإصدار v1.4
+      مساري الصحي • الإصدار v1.5
     </div>
   </div>
 </div>
@@ -1363,9 +1363,31 @@ function clearAiFeedback() {
   box.innerHTML = "";
 }
 
+async function callGeminiWithFallback(apiKey, requestBody) {
+  const models = ["gemini-3.5-flash-lite", "gemini-3.5-flash"];
+  let lastError = null;
+  for (const model of models) {
+    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
+    const response = await fetch(endpoint, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(requestBody)
+    });
+    if (response.ok) {
+      return await response.json();
+    }
+    const errBody = await response.json().catch(() => ({}));
+    const msg = errBody?.error?.message || `HTTP ${response.status}`;
+    lastError = new Error(msg);
+    if (response.status !== 404 && !msg.toLowerCase().includes("no longer available")) {
+      throw lastError;
+    }
+  }
+  throw lastError || new Error("تعذّر الاتصال بنموذج Gemini");
+}
+
 async function analyzeMealWithGemini(textDesc, imageDataUrl) {
   const apiKey = (state.geminiApiKey || "").trim();
-  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
 
   const parts = [];
   if (imageDataUrl && imageDataUrl.startsWith("data:")) {
@@ -1395,25 +1417,14 @@ async function analyzeMealWithGemini(textDesc, imageDataUrl) {
 
   parts.push({ text: promptText });
 
-  const response = await fetch(endpoint, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      contents: [{ parts }],
-      generationConfig: {
-        responseMimeType: "application/json",
-        temperature: 0.2
-      }
-    })
+  const data = await callGeminiWithFallback(apiKey, {
+    contents: [{ parts }],
+    generationConfig: {
+      responseMimeType: "application/json",
+      temperature: 0.2
+    }
   });
 
-  if (!response.ok) {
-    const errBody = await response.json().catch(() => ({}));
-    const msg = errBody?.error?.message || `HTTP ${response.status}`;
-    throw new Error(msg);
-  }
-
-  const data = await response.json();
   const rawJsonText = data?.candidates?.[0]?.content?.parts?.[0]?.text || "";
   const cleaned = rawJsonText.replace(/```json|```/gi, "").trim();
   return JSON.parse(cleaned);
@@ -2125,22 +2136,16 @@ document.getElementById("testApiKeyBtn").onclick = async () => {
     return;
   }
   resBox.style.color = "var(--muted)";
-  resBox.textContent = "⏳ جاري التحقق من المفتاح...";
+  resBox.textContent = "⏳ جاري التحقق من المفتاح عبر gemini-3.5-flash-lite...";
   try {
-    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(key)}`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ contents: [{ parts: [{ text: "اكتب كلمة: جاهز" }] }] })
+    await callGeminiWithFallback(key, {
+      contents: [{ parts: [{ text: "اكتب كلمة: جاهز" }] }]
     });
-    if (!r.ok) {
-      const e = await r.json().catch(() => ({}));
-      throw new Error(e?.error?.message || `HTTP ${r.status}`);
-    }
     state.geminiApiKey = key;
     saveState();
     updateApiKeyBadge();
     resBox.style.color = "var(--primary)";
-    resBox.textContent = "✅ المفتاح يعمل بنجاح وتم حفظه!";
+    resBox.textContent = "✅ المفتاح يعمل بنجاح على gemini-3.5-flash-lite وتم حفظه!";
   } catch (err) {
     resBox.style.color = "var(--danger)";
     resBox.textContent = `❌ فشل التحقق: ${err.message}`;
