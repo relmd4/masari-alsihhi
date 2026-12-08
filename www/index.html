@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<title>مساري الصحي — V1.3</title>
+<title>مساري الصحي — V1.4</title>
 <meta name="theme-color" content="#0f172a" />
 <link rel="manifest" href="manifest.json" />
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -323,7 +323,7 @@ body {
   margin-top: 4px;
 }
 
-/* Meals list */
+/* Meals list & category groups */
 .section-title {
   font-size: 15px;
   font-weight: 800;
@@ -333,21 +333,65 @@ body {
   justify-content: space-between;
 }
 
+.meal-cat-group {
+  margin-bottom: 14px;
+}
+
+.meal-cat-group:last-child {
+  margin-bottom: 0;
+}
+
+.meal-cat-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 10px;
+  margin-bottom: 8px;
+  border-radius: 10px;
+  background: var(--bg);
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--text);
+}
+
+.meal-cat-kcal {
+  color: var(--primary);
+  font-weight: 800;
+}
+
 .meal-item {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  padding: 12px;
+  padding: 11px 12px;
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
   background: var(--surface-2);
   margin-bottom: 8px;
 }
 
+.meal-item-main {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  flex: 1;
+}
+
+.meal-thumb {
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  object-fit: cover;
+  border: 1px solid var(--border);
+  flex-shrink: 0;
+}
+
 .meal-name {
   font-weight: 700;
   font-size: 14px;
+  line-height: 1.35;
 }
 
 .meal-meta {
@@ -360,6 +404,7 @@ body {
   display: flex;
   align-items: center;
   gap: 6px;
+  flex-shrink: 0;
 }
 
 .mini-btn {
@@ -372,6 +417,78 @@ body {
   font-size: 12px;
   font-weight: 700;
   cursor: pointer;
+}
+
+/* AI Scan Button & Feedback Banner */
+.meal-name-row {
+  display: flex;
+  gap: 8px;
+  align-items: stretch;
+  flex-wrap: wrap;
+}
+
+.meal-name-row .input {
+  flex: 1 1 180px;
+}
+
+.ai-scan-btn {
+  border: 1px solid #16a34a;
+  background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+  color: #ffffff;
+  border-radius: 12px;
+  padding: 10px 13px;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  white-space: nowrap;
+  box-shadow: 0 4px 12px rgba(22, 163, 74, 0.18);
+  transition: opacity 0.2s ease, transform 0.1s ease;
+}
+
+.ai-scan-btn:active {
+  transform: scale(0.98);
+}
+
+.ai-scan-btn:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+
+.ai-feedback {
+  margin-top: 8px;
+  padding: 9px 12px;
+  border-radius: 12px;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.5;
+  display: none;
+}
+
+.ai-feedback.show {
+  display: block;
+}
+
+.ai-feedback.success {
+  background: var(--primary-soft);
+  color: #15803d;
+  border: 1px solid #bbf7d0;
+}
+
+.ai-feedback.warn {
+  background: var(--warn-soft);
+  color: #92400e;
+  border: 1px solid #fde68a;
+}
+
+.ai-feedback.error {
+  background: var(--danger-soft);
+  color: var(--danger);
+  border: 1px solid #fecaca;
 }
 
 /* Water wheel / quick add */
@@ -604,7 +721,7 @@ body {
   background: var(--surface);
   border-radius: 24px 24px 0 0;
   padding: 18px 16px 28px;
-  max-height: 88vh;
+  max-height: 90vh;
   overflow-y: auto;
 }
 
@@ -680,7 +797,7 @@ body {
     <button class="date-pill" id="datePillBtn">
       <span>📅</span>
       <span id="currentDateLabel">اليوم</span>
-      <span class="version-tag">V1.3</span>
+      <span class="version-tag">v1.4</span>
     </button>
     <div style="display:flex;align-items:center;gap:6px;">
       <div class="icon-pill" id="streakPill">🔥 <span id="streakCount">0</span></div>
@@ -863,17 +980,49 @@ body {
   </button>
 </nav>
 
-<!-- Add / Edit Meal Modal (Meal Photo Camera & Gallery Only; Smartwatch Removed) -->
+<!-- Add / Edit Meal Modal with Meal Scan AI & Category Selector -->
 <div class="modal-backdrop" id="mealModal">
   <div class="sheet">
     <div class="section-title">
-      <span>إضافة وجبة</span>
+      <span id="mealModalTitle">إضافة وجبة</span>
       <button class="mini-btn" id="closeMealModalBtn">✕</button>
     </div>
+
     <div class="field">
-      <label>اسم الوجبة أو وصفها</label>
-      <input class="input" id="mealNameInput" placeholder="مثال: صدر دجاج مشوي مع أرز وسلطة" />
+      <label>تصنيف الوجبة</label>
+      <select class="select" id="mealCategoryInput">
+        <option value="فطور">🌅 فطور</option>
+        <option value="غداء">☀️ غداء</option>
+        <option value="عشاء">🌙 عشاء</option>
+        <option value="سناك">🍎 سناك</option>
+      </select>
     </div>
+
+    <div class="field">
+      <label>اسم الوجبة أو وصفها (أو ارفع صورة ثم اضغط التقدير الذكي)</label>
+      <div class="meal-name-row">
+        <input class="input" id="mealNameInput" placeholder="مثال: بيضة مسلوقة مع شريحتين توست" />
+        <button type="button" class="ai-scan-btn" id="aiEstimateMealBtn">✨ تقدير تلقائي بالذكاء الاصطناعي</button>
+      </div>
+      <div class="ai-feedback" id="aiMealFeedback"></div>
+    </div>
+
+    <div class="field">
+      <label>صورة الوجبة (كاميرا أو معرض الصور)</label>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+        <label class="mini-btn" style="padding:9px 12px;">
+          📷 التقاط صورة
+          <input type="file" accept="image/*" capture="environment" id="mealCameraInput" hidden />
+        </label>
+        <label class="mini-btn" style="padding:9px 12px;">
+          🖼️ من المعرض
+          <input type="file" accept="image/*" id="mealGalleryInput" hidden />
+        </label>
+        <button type="button" class="mini-btn hidden" id="removeMealPhotoBtn" style="color:var(--danger);">✕ حذف الصورة</button>
+      </div>
+      <img id="mealPhotoPreview" style="display:none;width:100%;max-height:175px;object-fit:cover;border-radius:12px;margin-top:8px;border:1px solid var(--border);" alt="معاينة الوجبة" />
+    </div>
+
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
       <div class="field">
         <label>السعرات (kcal)</label>
@@ -892,20 +1041,7 @@ body {
         <input class="input" type="number" id="mealFatInput" placeholder="12" />
       </div>
     </div>
-    <div class="field">
-      <label>صورة الوجبة (كاميرا أو معرض الصور)</label>
-      <div style="display:flex;gap:8px;flex-wrap:wrap;">
-        <label class="mini-btn" style="padding:9px 12px;">
-          📷 التقاط صورة
-          <input type="file" accept="image/*" capture="environment" id="mealCameraInput" hidden />
-        </label>
-        <label class="mini-btn" style="padding:9px 12px;">
-          🖼️ من المعرض
-          <input type="file" accept="image/*" id="mealGalleryInput" hidden />
-        </label>
-      </div>
-      <img id="mealPhotoPreview" style="display:none;width:100%;max-height:170px;object-fit:cover;border-radius:12px;margin-top:8px;" alt="معاينة الوجبة" />
-    </div>
+
     <button class="primary-btn" id="saveMealBtn">حفظ الوجبة</button>
   </div>
 </div>
@@ -929,7 +1065,7 @@ body {
   </div>
 </div>
 
-<!-- Settings Modal (Grouped Lists + Language Picker) -->
+<!-- Settings Modal (Grouped Lists + Gemini API Key + Language Picker) -->
 <div class="modal-backdrop" id="settingsModal">
   <div class="sheet">
     <div class="section-title">
@@ -953,6 +1089,23 @@ body {
       </div>
     </div>
 
+    <div class="group-label">الذكاء الاصطناعي (Meal Scan)</div>
+    <div class="list-group" style="padding:12px 14px;">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;">
+        <span style="font-size:13px;font-weight:800;">🔑 مفتاح Gemini API</span>
+        <span id="apiKeyStatusPill" class="version-tag">غير مضاف</span>
+      </div>
+      <div style="display:flex;gap:6px;align-items:center;">
+        <input type="password" id="geminiApiKeyInput" class="input" dir="ltr" placeholder="AIzaSy..." style="font-size:13px;" />
+        <button type="button" class="mini-btn" id="toggleApiKeyVisBtn" title="إظهار/إخفاء">👁️</button>
+      </div>
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-top:8px;gap:8px;">
+        <span style="font-size:11px;color:var(--muted);line-height:1.4;">يُحفظ محلياً على هاتفك فقط لتحليل صور ووصف الوجبات.</span>
+        <button type="button" class="mini-btn" id="testApiKeyBtn" style="white-space:nowrap;">اختبار المفتاح</button>
+      </div>
+      <div id="apiKeyTestResult" style="font-size:11px;font-weight:700;margin-top:6px;display:none;"></div>
+    </div>
+
     <div class="group-label">اللغة والنظام</div>
     <div class="list-group">
       <button class="list-row" id="openLanguagePickerBtn">
@@ -970,6 +1123,9 @@ body {
     </div>
 
     <button class="primary-btn" style="margin-top:14px;" id="saveSettingsBtn">حفظ الإعدادات</button>
+    <div style="text-align:center;margin-top:14px;padding-top:10px;border-top:1px solid var(--border);font-size:12px;font-weight:700;color:var(--muted);">
+      مساري الصحي • الإصدار v1.4
+    </div>
   </div>
 </div>
 
@@ -1008,10 +1164,18 @@ body {
 <script>
 const STORAGE_KEY = "masari_alsihhi_v1_3_state";
 
+const MEAL_CATEGORIES = [
+  { key: "فطور", label: "🌅 فطور" },
+  { key: "غداء", label: "☀️ غداء" },
+  { key: "عشاء", label: "🌙 عشاء" },
+  { key: "سناك", label: "🍎 سناك" }
+];
+
 const defaultState = {
   lang: "ar",
   selectedDate: new Date().toISOString().slice(0, 10),
   viewMonth: new Date().toISOString().slice(0, 7),
+  geminiApiKey: "",
   goals: { kcal: 2000, weight: 75.0, water: 2500 },
   days: {},
   fasting: { hours: 16, running: false, elapsedSec: 0, lastTick: null },
@@ -1060,7 +1224,12 @@ function loadState() {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return structuredClone(defaultState);
     const parsed = JSON.parse(raw);
-    return { ...structuredClone(defaultState), ...parsed, goals: { ...defaultState.goals, ...(parsed.goals || {}) } };
+    return {
+      ...structuredClone(defaultState),
+      ...parsed,
+      geminiApiKey: parsed.geminiApiKey || "",
+      goals: { ...defaultState.goals, ...(parsed.goals || {}) }
+    };
   } catch {
     return structuredClone(defaultState);
   }
@@ -1069,6 +1238,7 @@ function loadState() {
 let state = loadState();
 let activeMacroTab = "main";
 let tempMealPhoto = null;
+let editingMealIndex = null;
 let currentStoryIdx = 0;
 let currentSlideIdx = 0;
 
@@ -1088,6 +1258,14 @@ function ensureDay(dateStr) {
   return state.days[dateStr];
 }
 
+function getDefaultCategoryByTime() {
+  const hr = new Date().getHours();
+  if (hr >= 5 && hr < 12) return "فطور";
+  if (hr >= 12 && hr < 17) return "غداء";
+  if (hr >= 17 && hr < 20) return "سناك";
+  return "عشاء";
+}
+
 function estimateChallengeKcal(text) {
   const t = text.toLowerCase();
   const numMatch = t.match(/(\d+)/);
@@ -1105,6 +1283,140 @@ function estimateChallengeKcal(text) {
     return Math.max(40, Math.round(num * 8));
   }
   return Math.max(25, num * 35);
+}
+
+/* Built-in local Arabic/English food estimator fallback when offline or before adding Gemini API key */
+function localSmartFoodEstimate(rawText) {
+  const text = (rawText || "").trim();
+  const items = [
+    { keys: ["بيضة مسلوقة", "بيض مسلوق", "بيضة", "بيض", "egg"], kcal: 72, p: 6.3, c: 0.4, f: 5.0, unit: 1 },
+    { keys: ["شريحتين توست", "2 توست"], kcal: 150, p: 5.0, c: 28.0, f: 2.0, fixed: true },
+    { keys: ["توست", "toast"], kcal: 75, p: 2.5, c: 14.0, f: 1.0, unit: 1 },
+    { keys: ["قروص", "قرص"], kcal: 75, p: 2.0, c: 15.5, f: 0.5, unit: 1 },
+    { keys: ["عسل", "honey"], kcal: 30, p: 0.0, c: 8.0, f: 0.0, unit: 1 },
+    { keys: ["تمر", "تمرات", "date"], kcal: 23, p: 0.2, c: 6.0, f: 0.0, unit: 1 },
+    { keys: ["طحينة", "tahini"], kcal: 85, p: 2.5, c: 3.0, f: 7.5, fixed: true },
+    { keys: ["سمسم", "sesame"], kcal: 45, p: 1.5, c: 2.0, f: 4.0, fixed: true },
+    { keys: ["قهوة", "coffee"], kcal: 5, p: 0.2, c: 1.0, f: 0.0, fixed: true },
+    { keys: ["رز", "أرز", "عيش", "rice"], kcal: 20, p: 0.4, c: 4.4, f: 0.1, unit: 1 },
+    { keys: ["سمك", "تونة", "fish", "tuna"], kcal: 140, p: 22.0, c: 0.0, f: 5.0, fixed: true },
+    { keys: ["صدر دجاج", "دجاج", "chicken"], kcal: 190, p: 32.0, c: 0.0, f: 5.5, fixed: true },
+    { keys: ["لحم", "beef", "meat"], kcal: 240, p: 26.0, c: 0.0, f: 14.0, fixed: true },
+    { keys: ["سلطة", "خضار", "salad"], kcal: 45, p: 1.5, c: 8.0, f: 0.5, fixed: true },
+    { keys: ["خبز", "صمون", "bread"], kcal: 140, p: 4.5, c: 27.0, f: 1.5, unit: 1 },
+    { keys: ["شوفان", "oats"], kcal: 150, p: 5.0, c: 27.0, f: 3.0, fixed: true },
+    { keys: ["حليب", "milk"], kcal: 120, p: 8.0, c: 12.0, f: 4.5, unit: 1 },
+    { keys: ["زبادي", "روب", "yogurt"], kcal: 110, p: 9.0, c: 11.0, f: 3.0, unit: 1 },
+    { keys: ["موز", "موزة", "banana"], kcal: 105, p: 1.3, c: 27.0, f: 0.4, unit: 1 },
+    { keys: ["تفاح", "تفاحة", "apple"], kcal: 80, p: 0.4, c: 21.0, f: 0.3, unit: 1 },
+    { keys: ["جبن", "cheese"], kcal: 80, p: 5.0, c: 1.0, f: 6.5, unit: 1 },
+    { keys: ["فول", "حمص", "عدس"], kcal: 180, p: 10.0, c: 28.0, f: 3.0, fixed: true },
+    { keys: ["شاورما", "shawarma"], kcal: 460, p: 28.0, c: 42.0, f: 19.0, unit: 1 },
+    { keys: ["برجر", "burger"], kcal: 520, p: 27.0, c: 44.0, f: 26.0, unit: 1 }
+  ];
+
+  // Convert Arabic-Indic digits to Western digits
+  const normalized = text.replace(/[٠-٩]/g, d => "٠١٢٣٤٥٦٧٨٩".indexOf(d));
+  let totalKcal = 0, totalP = 0, totalC = 0, totalF = 0, matchedAny = false;
+
+  for (const item of items) {
+    const foundKey = item.keys.find(k => normalized.toLowerCase().includes(k));
+    if (foundKey) {
+      matchedAny = true;
+      let qty = 1;
+      if (!item.fixed) {
+        const escaped = foundKey.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+        const mBefore = normalized.match(new RegExp("(\\d+(?:\\.\\d+)?)\\s*(?:حبة|حبات|قطع|قطعة|شريحة|شرائح|ملعقة|ملاعق|كوب|أكواب)?\\s*" + escaped, "i"));
+        const mAfter = normalized.match(new RegExp(escaped + "\\s*(\\d+(?:\\.\\d+)?)", "i"));
+        if (mBefore) qty = parseFloat(mBefore[1]);
+        else if (mAfter) qty = parseFloat(mAfter[1]);
+      }
+      totalKcal += item.kcal * qty;
+      totalP += item.p * qty;
+      totalC += item.c * qty;
+      totalF += item.f * qty;
+    }
+  }
+
+  if (!matchedAny) {
+    return { name: text, kcal: 320, protein: 16, carbs: 38, fat: 11, matched: false };
+  }
+  return {
+    name: text,
+    kcal: Math.round(totalKcal),
+    protein: Math.round(totalP),
+    carbs: Math.round(totalC),
+    fat: Math.round(totalF),
+    matched: true
+  };
+}
+
+function showAiFeedback(type, htmlMsg) {
+  const box = document.getElementById("aiMealFeedback");
+  box.className = "ai-feedback show " + type;
+  box.innerHTML = htmlMsg;
+}
+
+function clearAiFeedback() {
+  const box = document.getElementById("aiMealFeedback");
+  box.className = "ai-feedback";
+  box.innerHTML = "";
+}
+
+async function analyzeMealWithGemini(textDesc, imageDataUrl) {
+  const apiKey = (state.geminiApiKey || "").trim();
+  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
+
+  const parts = [];
+  if (imageDataUrl && imageDataUrl.startsWith("data:")) {
+    const [meta, base64Data] = imageDataUrl.split(",");
+    const mimeMatch = meta.match(/data:(.*?);base64/);
+    const mimeType = mimeMatch ? mimeMatch[1] : "image/jpeg";
+    parts.push({
+      inlineData: {
+        mimeType: mimeType,
+        data: base64Data
+      }
+    });
+  }
+
+  const promptText = `أنت خبير تغذية دقيق ومتخصص في الأطعمة العربية والخليجية والعُمانية والعالمية.
+قم بتحليل ${imageDataUrl ? "صورة الوجبة المرفقة" : ""}${imageDataUrl && textDesc ? " مع الوصف النصي: " : ""}${textDesc ? `"${textDesc}"` : ""}.
+قدّر اسم الوجبة بالعربية بشكل واضح ومختصر، وقدّر السعرات الحرارية والماكروز للكمية الظاهرة أو الموصوفة بدقة واقعية.
+أعد النتيجة بصيغة JSON فقط بدون أي نص إضافي بالبنية التالية:
+{
+  "name": "اسم الوجبة بالعربية",
+  "kcal": 350,
+  "protein": 22,
+  "carbs": 40,
+  "fat": 11,
+  "note": "ملاحظة قصيرة جداً بالعربية عن الكمية المقدرة"
+}`;
+
+  parts.push({ text: promptText });
+
+  const response = await fetch(endpoint, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      contents: [{ parts }],
+      generationConfig: {
+        responseMimeType: "application/json",
+        temperature: 0.2
+      }
+    })
+  });
+
+  if (!response.ok) {
+    const errBody = await response.json().catch(() => ({}));
+    const msg = errBody?.error?.message || `HTTP ${response.status}`;
+    throw new Error(msg);
+  }
+
+  const data = await response.json();
+  const rawJsonText = data?.candidates?.[0]?.content?.parts?.[0]?.text || "";
+  const cleaned = rawJsonText.replace(/```json|```/gi, "").trim();
+  return JSON.parse(cleaned);
 }
 
 function applyLanguage() {
@@ -1254,19 +1566,67 @@ function renderHome() {
   if (!meals.length) {
     mealsList.innerHTML = `<div class="hero-sub" style="text-align:center;padding:12px;">لا توجد وجبات مسجلة لهذا اليوم بعد.</div>`;
   } else {
-    mealsList.innerHTML = meals.map((m, idx) => `
-      <div class="meal-item">
-        <div>
-          <div class="meal-name">${m.name}</div>
-          <div class="meal-meta">${m.kcal} سعرة • ب ${m.protein}g • ك ${m.carbs}g • د ${m.fat}g</div>
+    // Group and sort meals by category (فطور -> غداء -> عشاء -> سناك)
+    const groupedHtml = MEAL_CATEGORIES.map(cat => {
+      const catMeals = meals
+        .map((m, origIdx) => ({ ...m, origIdx, category: m.category || "غداء" }))
+        .filter(m => m.category === cat.key);
+      if (!catMeals.length) return "";
+      const catKcal = catMeals.reduce((s, m) => s + (Number(m.kcal) || 0), 0);
+      return `
+        <div class="meal-cat-group">
+          <div class="meal-cat-header">
+            <span>${cat.label} (${catMeals.length})</span>
+            <span class="meal-cat-kcal">${catKcal} سعرة</span>
+          </div>
+          ${catMeals.map(m => `
+            <div class="meal-item">
+              <div class="meal-item-main">
+                ${m.photo ? `<img class="meal-thumb" src="${m.photo}" alt="" />` : ""}
+                <div>
+                  <div class="meal-name">${m.name}</div>
+                  <div class="meal-meta">${m.kcal} سعرة • ب ${m.protein}g • ك ${m.carbs}g • د ${m.fat}g</div>
+                </div>
+              </div>
+              <div class="meal-actions">
+                <button class="mini-btn" onclick="editMeal(${m.origIdx})" title="تعديل">✏️</button>
+                <button class="mini-btn" onclick="deleteMeal(${m.origIdx})" title="حذف">🗑️</button>
+              </div>
+            </div>
+          `).join("")}
         </div>
-        <div class="meal-actions">
-          <button class="mini-btn" onclick="deleteMeal(${idx})">🗑️</button>
-        </div>
-      </div>
-    `).join("");
+      `;
+    }).join("");
+    mealsList.innerHTML = groupedHtml;
   }
 }
+
+window.editMeal = function(idx) {
+  const day = ensureDay(state.selectedDate);
+  const m = day.meals[idx];
+  if (!m) return;
+  editingMealIndex = idx;
+  clearAiFeedback();
+  document.getElementById("mealModalTitle").textContent = "تعديل الوجبة";
+  document.getElementById("mealCategoryInput").value = m.category || "غداء";
+  document.getElementById("mealNameInput").value = m.name || "";
+  document.getElementById("mealKcalInput").value = m.kcal ?? "";
+  document.getElementById("mealProteinInput").value = m.protein ?? "";
+  document.getElementById("mealCarbsInput").value = m.carbs ?? "";
+  document.getElementById("mealFatInput").value = m.fat ?? "";
+  tempMealPhoto = m.photo || null;
+  const img = document.getElementById("mealPhotoPreview");
+  const remBtn = document.getElementById("removeMealPhotoBtn");
+  if (tempMealPhoto) {
+    img.src = tempMealPhoto;
+    img.style.display = "block";
+    remBtn.classList.remove("hidden");
+  } else {
+    img.style.display = "none";
+    remBtn.classList.add("hidden");
+  }
+  document.getElementById("mealModal").classList.add("open");
+};
 
 window.deleteMeal = function(idx) {
   const day = ensureDay(state.selectedDate);
@@ -1401,6 +1761,20 @@ function renderStorySlide() {
   `;
 }
 
+function updateApiKeyBadge() {
+  const hasKey = Boolean((state.geminiApiKey || "").trim());
+  const pill = document.getElementById("apiKeyStatusPill");
+  if (hasKey) {
+    pill.textContent = "مفعّل ✓";
+    pill.style.background = "var(--primary-soft)";
+    pill.style.color = "var(--primary)";
+  } else {
+    pill.textContent = "غير مضاف";
+    pill.style.background = "var(--warn-soft)";
+    pill.style.color = "var(--warn)";
+  }
+}
+
 function renderAll() {
   applyLanguage();
   renderHeaderAndCalendar();
@@ -1408,9 +1782,10 @@ function renderAll() {
   renderPlan();
   renderWeight();
   renderWellness();
+  updateApiKeyBadge();
 }
 
-// Events
+// Navigation & Calendar Events
 document.querySelectorAll(".nav-item").forEach(btn => {
   btn.addEventListener("click", () => {
     document.querySelectorAll(".nav-item").forEach(b => b.classList.remove("active"));
@@ -1476,47 +1851,176 @@ document.getElementById("resetWaterBtn").onclick = () => {
   renderHome();
 };
 
-// Meal Modal
+// Meal Modal Open / Close / Photo Compression
 document.getElementById("openMealModalBtn").onclick = () => {
+  editingMealIndex = null;
   tempMealPhoto = null;
+  clearAiFeedback();
+  document.getElementById("mealModalTitle").textContent = "إضافة وجبة";
+  document.getElementById("mealCategoryInput").value = getDefaultCategoryByTime();
+  document.getElementById("mealNameInput").value = "";
+  document.getElementById("mealKcalInput").value = "";
+  document.getElementById("mealProteinInput").value = "";
+  document.getElementById("mealCarbsInput").value = "";
+  document.getElementById("mealFatInput").value = "";
   document.getElementById("mealPhotoPreview").style.display = "none";
+  document.getElementById("removeMealPhotoBtn").classList.add("hidden");
   document.getElementById("mealModal").classList.add("open");
 };
+
 document.getElementById("closeMealModalBtn").onclick = () => {
   document.getElementById("mealModal").classList.remove("open");
 };
 
-function handlePhotoFile(inputEl) {
-  inputEl.onchange = () => {
-    const file = inputEl.files && inputEl.files[0];
-    if (!file) return;
+document.getElementById("removeMealPhotoBtn").onclick = () => {
+  tempMealPhoto = null;
+  document.getElementById("mealPhotoPreview").style.display = "none";
+  document.getElementById("removeMealPhotoBtn").classList.add("hidden");
+  document.getElementById("mealCameraInput").value = "";
+  document.getElementById("mealGalleryInput").value = "";
+};
+
+function compressImageToDataUrl(file, maxDim = 1024, quality = 0.82) {
+  return new Promise((resolve, reject) => {
     const reader = new FileReader();
+    reader.onerror = reject;
     reader.onload = () => {
-      tempMealPhoto = reader.result;
-      const img = document.getElementById("mealPhotoPreview");
-      img.src = tempMealPhoto;
-      img.style.display = "block";
+      const img = new Image();
+      img.onerror = () => resolve(reader.result);
+      img.onload = () => {
+        let { width, height } = img;
+        if (width > maxDim || height > maxDim) {
+          if (width > height) {
+            height = Math.round((height * maxDim) / width);
+            width = maxDim;
+          } else {
+            width = Math.round((width * maxDim) / height);
+            height = maxDim;
+          }
+        }
+        const canvas = document.createElement("canvas");
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext("2d");
+        ctx.drawImage(img, 0, 0, width, height);
+        resolve(canvas.toDataURL("image/jpeg", quality));
+      };
+      img.src = reader.result;
     };
     reader.readAsDataURL(file);
+  });
+}
+
+function handlePhotoFile(inputEl) {
+  inputEl.onchange = async () => {
+    const file = inputEl.files && inputEl.files[0];
+    if (!file) return;
+    try {
+      tempMealPhoto = await compressImageToDataUrl(file, 1024, 0.82);
+      const preview = document.getElementById("mealPhotoPreview");
+      preview.src = tempMealPhoto;
+      preview.style.display = "block";
+      document.getElementById("removeMealPhotoBtn").classList.remove("hidden");
+      showAiFeedback("success", "📸 تم إرفاق الصورة! اضغط على <b>«✨ تقدير تلقائي بالذكاء الاصطناعي»</b> لتحليلها وتعبئة السعرات تلقائياً.");
+    } catch {
+      showAiFeedback("error", "تعذّر قراءة الصورة، جرّب صورة أخرى.");
+    }
   };
 }
 handlePhotoFile(document.getElementById("mealCameraInput"));
 handlePhotoFile(document.getElementById("mealGalleryInput"));
 
+// Smart AI Meal Scan Button Handler
+document.getElementById("aiEstimateMealBtn").onclick = async () => {
+  const btn = document.getElementById("aiEstimateMealBtn");
+  const desc = document.getElementById("mealNameInput").value.trim();
+  const hasPhoto = Boolean(tempMealPhoto);
+  const hasKey = Boolean((state.geminiApiKey || "").trim());
+
+  if (!desc && !hasPhoto) {
+    showAiFeedback("warn", "✍️ اكتب وصف الوجبة أولاً أو التقط/ارفع صورة لها ثم اضغط زر التقدير الذكي.");
+    return;
+  }
+
+  // If photo is attached but no Gemini API key yet -> guide directly to Settings
+  if (hasPhoto && !hasKey) {
+    showAiFeedback(
+      "warn",
+      `🔑 لتحليل صور الوجبات بدقة عبر الذكاء الاصطناعي، أضف مفتاح <b>Gemini API</b> المجاني في الإعدادات.<br>
+       <button type="button" class="mini-btn" style="margin-top:6px;" onclick="openSettingsForApiKey()">⚙️ فتح الإعدادات لإضافة المفتاح</button>`
+    );
+    return;
+  }
+
+  // If text-only and no Gemini API key yet -> use smart local Arabic/English food estimator
+  if (!hasPhoto && !hasKey) {
+    const est = localSmartFoodEstimate(desc);
+    document.getElementById("mealNameInput").value = est.name;
+    document.getElementById("mealKcalInput").value = est.kcal;
+    document.getElementById("mealProteinInput").value = est.protein;
+    document.getElementById("mealCarbsInput").value = est.carbs;
+    document.getElementById("mealFatInput").value = est.fat;
+    showAiFeedback(
+      "warn",
+      `✅ تم التقدير المبدئي من الوصف النصي! يمكنك تعديل الأرقام يدوياً.<br>
+       💡 للحصول على دقة الذكاء الاصطناعي الكاملة وتحليل الصور، <a href="#" onclick="openSettingsForApiKey();return false;" style="color:inherit;text-decoration:underline;">أضف مفتاح Gemini API في الإعدادات</a>.`
+    );
+    return;
+  }
+
+  // Full Gemini API Multimodal Analysis (Text and/or Photo)
+  const origLabel = btn.innerHTML;
+  btn.disabled = true;
+  btn.innerHTML = "⏳ جاري التحليل...";
+  clearAiFeedback();
+
+  try {
+    const result = await analyzeMealWithGemini(desc, tempMealPhoto);
+    if (result.name) {
+      document.getElementById("mealNameInput").value = result.name;
+    }
+    document.getElementById("mealKcalInput").value = Math.round(Number(result.kcal) || 0);
+    document.getElementById("mealProteinInput").value = Math.round(Number(result.protein) || 0);
+    document.getElementById("mealCarbsInput").value = Math.round(Number(result.carbs) || 0);
+    document.getElementById("mealFatInput").value = Math.round(Number(result.fat) || 0);
+
+    const noteHtml = result.note ? `<br><span style="font-weight:600;">${result.note}</span>` : "";
+    showAiFeedback("success", `✅ تم التحليل وتعبئة الحقول تلقائياً! يمكنك تعديل أي قيمة يدوياً قبل الحفظ.${noteHtml}`);
+  } catch (err) {
+    showAiFeedback("error", `⚠️ تعذّر الاتصال بـ Gemini API: ${err.message}. تأكد من اتصال الإنترنت وصحة المفتاح في الإعدادات.`);
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = origLabel;
+  }
+};
+
+window.openSettingsForApiKey = function() {
+  document.getElementById("mealModal").classList.remove("open");
+  document.getElementById("openSettingsBtn").click();
+  setTimeout(() => {
+    const inp = document.getElementById("geminiApiKeyInput");
+    inp.scrollIntoView({ behavior: "smooth", block: "center" });
+    inp.focus();
+  }, 150);
+};
+
 document.getElementById("saveMealBtn").onclick = () => {
+  const category = document.getElementById("mealCategoryInput").value || "غداء";
   const name = document.getElementById("mealNameInput").value.trim() || "وجبة";
   const kcal = Number(document.getElementById("mealKcalInput").value) || 0;
   const protein = Number(document.getElementById("mealProteinInput").value) || 0;
   const carbs = Number(document.getElementById("mealCarbsInput").value) || 0;
   const fat = Number(document.getElementById("mealFatInput").value) || 0;
   const day = ensureDay(state.selectedDate);
-  day.meals.push({ name, kcal, protein, carbs, fat, photo: tempMealPhoto });
+
+  const mealObj = { category, name, kcal, protein, carbs, fat, photo: tempMealPhoto };
+  if (editingMealIndex !== null && day.meals[editingMealIndex]) {
+    day.meals[editingMealIndex] = mealObj;
+  } else {
+    day.meals.push(mealObj);
+  }
+  editingMealIndex = null;
   saveState();
-  document.getElementById("mealNameInput").value = "";
-  document.getElementById("mealKcalInput").value = "";
-  document.getElementById("mealProteinInput").value = "";
-  document.getElementById("mealCarbsInput").value = "";
-  document.getElementById("mealFatInput").value = "";
   document.getElementById("mealModal").classList.remove("open");
   renderAll();
 };
@@ -1591,20 +2095,63 @@ document.getElementById("saveActivityBtn").onclick = () => {
   renderHome();
 };
 
-// Settings & Language
+// Settings, Gemini API Key & Language
 document.getElementById("openSettingsBtn").onclick = () => {
   document.getElementById("goalKcalInput").value = state.goals.kcal;
   document.getElementById("goalWeightInput").value = state.goals.weight;
   document.getElementById("goalWaterInput").value = state.goals.water;
+  document.getElementById("geminiApiKeyInput").value = state.geminiApiKey || "";
+  document.getElementById("apiKeyTestResult").style.display = "none";
+  updateApiKeyBadge();
   document.getElementById("settingsModal").classList.add("open");
 };
+
 document.getElementById("closeSettingsModalBtn").onclick = () => {
   document.getElementById("settingsModal").classList.remove("open");
 };
+
+document.getElementById("toggleApiKeyVisBtn").onclick = () => {
+  const inp = document.getElementById("geminiApiKeyInput");
+  inp.type = inp.type === "password" ? "text" : "password";
+};
+
+document.getElementById("testApiKeyBtn").onclick = async () => {
+  const key = document.getElementById("geminiApiKeyInput").value.trim();
+  const resBox = document.getElementById("apiKeyTestResult");
+  resBox.style.display = "block";
+  if (!key) {
+    resBox.style.color = "var(--warn)";
+    resBox.textContent = "⚠️ الصق مفتاح Gemini API في الخانة أعلاه أولاً.";
+    return;
+  }
+  resBox.style.color = "var(--muted)";
+  resBox.textContent = "⏳ جاري التحقق من المفتاح...";
+  try {
+    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(key)}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ contents: [{ parts: [{ text: "اكتب كلمة: جاهز" }] }] })
+    });
+    if (!r.ok) {
+      const e = await r.json().catch(() => ({}));
+      throw new Error(e?.error?.message || `HTTP ${r.status}`);
+    }
+    state.geminiApiKey = key;
+    saveState();
+    updateApiKeyBadge();
+    resBox.style.color = "var(--primary)";
+    resBox.textContent = "✅ المفتاح يعمل بنجاح وتم حفظه!";
+  } catch (err) {
+    resBox.style.color = "var(--danger)";
+    resBox.textContent = `❌ فشل التحقق: ${err.message}`;
+  }
+};
+
 document.getElementById("saveSettingsBtn").onclick = () => {
   state.goals.kcal = Number(document.getElementById("goalKcalInput").value) || 2000;
   state.goals.weight = parseFloat(document.getElementById("goalWeightInput").value) || 75.0;
   state.goals.water = Number(document.getElementById("goalWaterInput").value) || 2500;
+  state.geminiApiKey = document.getElementById("geminiApiKeyInput").value.trim();
   saveState();
   document.getElementById("settingsModal").classList.remove("open");
   renderAll();
@@ -1630,7 +2177,7 @@ document.getElementById("exportDataBtn").onclick = () => {
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
-  a.download = "masari-alsihhi-v1.3-backup.json";
+  a.download = "masari-alsihhi-backup.json";
   a.click();
   URL.revokeObjectURL(url);
 };
