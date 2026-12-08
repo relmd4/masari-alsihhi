@@ -1,1 +1,82 @@
+name: Build Masari Android APK
 
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build-android:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Install Capacitor dependencies
+        run: npm install
+
+      - name: Add Android platform
+        run: npx cap add android
+
+      - name: Configure Keystore and Permissions
+        run: |
+          cp masari-debug.keystore android/app/masari-debug.keystore
+          python3 - << 'EOF'
+          from pathlib import Path
+
+          # 1. Inject custom keystore into debug signingConfig so updates preserve app data
+          gradle_path = Path("android/app/build.gradle")
+          gradle_txt = gradle_path.read_text(encoding="utf-8")
+          signing_block = '''
+              signingConfigs {
+                  debug {
+                      storeFile file("masari-debug.keystore")
+                      storePassword "Masari@2026"
+                      keyAlias "masari-key"
+                      keyPassword "Masari@2026"
+                  }
+              }
+          '''
+          if "signingConfigs {" not in gradle_txt:
+              gradle_txt = gradle_txt.replace("buildTypes {", signing_block + "\n    buildTypes {")
+          gradle_path.write_text(gradle_txt, encoding="utf-8")
+
+          # 2. Ensure Camera & Gallery permissions in AndroidManifest.xml
+          manifest_path = Path("android/app/src/main/AndroidManifest.xml")
+          manifest_txt = manifest_path.read_text(encoding="utf-8")
+          perms = '''
+              <uses-permission android:name="android.permission.CAMERA" />
+              <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
+              <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
+          '''
+          if "android.permission.CAMERA" not in manifest_txt:
+              manifest_txt = manifest_txt.replace("<application", perms + "\n    <application")
+          manifest_path.write_text(manifest_txt, encoding="utf-8")
+          EOF
+
+      - name: Sync web assets to Android
+        run: npx cap sync android
+
+      - name: Build signed APK
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: masari-debug-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
