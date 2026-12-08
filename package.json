@@ -1,0 +1,14 @@
+{
+  "name": "masari-alsihhi",
+  "version": "1.3.0",
+  "description": "مساري الصحي V1.3 - تطبيق متابعة السعرات والصيام والوزن",
+  "private": true,
+  "scripts": {
+    "build": "echo 'Static web app ready'"
+  },
+  "dependencies": {
+    "@capacitor/android": "^6.1.2",
+    "@capacitor/cli": "^6.1.2",
+    "@capacitor/core": "^6.1.2"
+  }
+}
